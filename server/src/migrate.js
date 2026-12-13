@@ -1,10 +1,11 @@
-import "dotenv/config";
+import dotenv from "dotenv";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import mysql from "mysql2/promise";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: new URL("../../.env", import.meta.url) });
 const sql = await fs.readFile(path.join(here, "schema.sql"), "utf8");
 const connection = await mysql.createConnection({
   host: process.env.DB_HOST ?? "127.0.0.1",
