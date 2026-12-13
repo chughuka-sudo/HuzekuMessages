@@ -1,16 +1,19 @@
-import pg from "pg";
+import mysql from "mysql2/promise";
 import dotenv from "dotenv";
 
 dotenv.config({ path: new URL("../../.env", import.meta.url) });
 
-const { Pool } = pg;
-
-export const pool = new Pool({
-  connectionString: process.env.DATABASE_URL,
-  ssl: process.env.DATABASE_SSL === "true"
-    ? { rejectUnauthorized: true }
-    : undefined,
-  connectionTimeoutMillis: 10_000,
-  idleTimeoutMillis: 30_000,
+export const pool = mysql.createPool({
+  host: process.env.DB_HOST ?? "127.0.0.1",
+  port: Number(process.env.DB_PORT ?? 3306),
+  user: process.env.DB_USER ?? "huzeku",
+  password: process.env.DB_PASSWORD ?? "",
+  database: process.env.DB_NAME ?? "huzeku",
+  waitForConnections: true,
+  connectionLimit: 10,
+  queueLimit: 0,
+  charset: "utf8mb4",
+  timezone: "Z",
+  decimalNumbers: true,
 });
 

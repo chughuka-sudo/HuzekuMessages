@@ -1,19 +1,20 @@
 services:
-  postgres:
-    image: postgres:16-alpine
+  mysql:
+    image: mysql:8.0
     environment:
-      POSTGRES_DB: huzeku
-      POSTGRES_USER: huzeku
-      POSTGRES_PASSWORD: huzeku
+      MYSQL_DATABASE: huzeku
+      MYSQL_USER: huzeku
+      MYSQL_PASSWORD: huzeku
+      MYSQL_ROOT_PASSWORD: huzeku-root
     ports:
-      - "5432:5432"
+      - "3306:3306"
     volumes:
-      - huzeku-postgres:/var/lib/postgresql/data
+      - huzeku-mysql:/var/lib/mysql
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U huzeku -d huzeku"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uhuzeku", "-phuzeku"]
       interval: 5s
       timeout: 5s
       retries: 10
 
 volumes:
-  huzeku-postgres:
+  huzeku-mysql:

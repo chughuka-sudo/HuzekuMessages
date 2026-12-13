@@ -1,14 +1,15 @@
 # Production deployment
 
-This repository includes a Render Blueprint for the Node.js API and a managed PostgreSQL
-database. Render provisions a public HTTPS endpoint and terminates TLS at its edge; WebSocket
+This repository includes a Render Blueprint for the Node.js API. It expects an external
+MySQL 8.0 database, such as HOKAS. Render provisions a public HTTPS endpoint and terminates TLS at its edge; WebSocket
 upgrade requests at `/ws/rooms/:roomId` use the same host and are upgraded to WSS by the
 platform. No URL is hard-coded into the app because the real service URL only exists after
 the owner creates the Render service.
 
 ## What you need
 
-- A Render account with a payment method for an always-on API and persistent PostgreSQL.
+- A Render account with a payment method for an always-on API.
+- A reachable MySQL 8.0 database and credentials.
 - Write access to `chughuka-sudo/HuzekuMessages`.
 - GitHub Actions enabled in the repository.
 
@@ -20,10 +21,10 @@ confirming Blueprint creation. Do not select an ephemeral/free database for user
 1. Sign in to Render and choose **New → Blueprint**.
 2. Connect the GitHub account and select `chughuka-sudo/HuzekuMessages`.
 3. Select branch `main`; Render detects the repository-root `render.yaml`.
-4. Review the proposed resources: `huzeku-api` web service and `huzeku-postgres` database.
-5. Choose the same region for both resources and confirm provisioning.
+4. Review the proposed `huzeku-api` web service.
+5. Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME` to the HOKAS MySQL credentials.
 6. Wait for the API deployment to become **Live**. The container runs the idempotent
-   PostgreSQL schema migration before starting Fastify.
+   MySQL schema migration before starting Fastify.
 7. Copy the actual public URL shown for `huzeku-api` (for example, the URL Render assigned
    in its dashboard; do not copy this example as a real address).
 8. Test it in a browser or terminal:
@@ -70,7 +71,7 @@ settings remains expanded and offers a connection check.
 
 After `/health` is ready, run through a real account and room flow against the deployed URL.
 The existing server integration test exercises registration, room creation, message send
-and message history against PostgreSQL. For a production smoke check, register a temporary
+and message history against MySQL 8.0. For a production smoke check, register a temporary
 account from the Android/Windows app, create a room, send a message through the API client,
 and then remove the test account/room using an administrative database procedure. Do not
 put real user passwords into logs or shell history.
@@ -83,8 +84,7 @@ make those unfinished client features available.
 
 ## Operations and limitations
 
-- Configure Render alerts/backups and verify PostgreSQL restore procedures before inviting
-  users. Render PostgreSQL backups and retention depend on the selected database plan.
+- Configure HOKAS MySQL backups and verify restore procedures before inviting users.
 - API and database are separate managed resources; the APK/EXE does not contain the backend.
 - A default Render hostname requires no custom domain. If a custom domain is later added,
   use Render's domain/DNS instructions and wait for certificate issuance before changing

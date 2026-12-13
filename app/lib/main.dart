@@ -22,6 +22,19 @@ class HuzekuApp extends StatelessWidget {
           seedColor: const Color(0xFF6C63FF),
           brightness: Brightness.dark,
         ),
+        scaffoldBackgroundColor: const Color(0xFF090B12),
+        cardTheme: const CardThemeData(
+          color: Color(0xFF151824),
+          surfaceTintColor: Colors.transparent,
+        ),
+        inputDecorationTheme: InputDecorationTheme(
+          filled: true,
+          fillColor: const Color(0xFF171A26),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(16),
+            borderSide: BorderSide.none,
+          ),
+        ),
       ),
       home: const AuthScreen(),
     );

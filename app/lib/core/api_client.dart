@@ -63,6 +63,71 @@ class ApiClient {
     return _decode(response);
   }
 
+  Future<Map<String, dynamic>> updateMe(
+    String token, {
+    String? username,
+  }) {
+    return _patch('/me', token, {
+      if (username != null) 'username': username,
+    });
+  }
+
+  Future<Map<String, dynamic>> createRoom(
+    String token, {
+    required String name,
+    required int maxMembers,
+    String? password,
+  }) {
+    return _post('/rooms', {
+      'name': name,
+      'max_members': maxMembers,
+      if (password != null && password.isNotEmpty) 'password': password,
+    }, token: token);
+  }
+
+  Future<Map<String, dynamic>> listRooms(String token) {
+    return _get('/rooms', token);
+  }
+
+  Future<Map<String, dynamic>> joinRoom(
+    String token, {
+    required String roomCode,
+    String? password,
+  }) {
+    return _post(
+      '/rooms/${Uri.encodeComponent(roomCode)}/join',
+      {'password': password},
+      token: token,
+    );
+  }
+
+  Future<Map<String, dynamic>> listMembers(String token, int roomId) {
+    return _get('/rooms/$roomId/members', token);
+  }
+
+  Future<Map<String, dynamic>> leaveRoom(String token, int roomId) {
+    return _delete('/rooms/$roomId/membership', token);
+  }
+
+  Future<Map<String, dynamic>> messageHistory(
+    String token,
+    int roomId,
+  ) {
+    return _get('/rooms/$roomId/messages', token);
+  }
+
+  Future<Map<String, dynamic>> sendMessage(
+    String token,
+    int roomId,
+    String text,
+  ) {
+    return _post(
+      '/rooms/$roomId/messages',
+      {'text': text},
+      token: token,
+    );
+  }
+
   Future<void> checkHealth() async {
     final response = await http.get(_uri('/health'));
     if (response.statusCode != 200) {
@@ -86,13 +151,53 @@ class ApiClient {
 
   Future<Map<String, dynamic>> _post(
     String path,
-    Map<String, dynamic> body,
-  ) async {
+    Map<String, dynamic> body, {
+    String? token,
+  }) async {
     final response = await http.post(
       _uri(path),
-      headers: {'Content-Type': 'application/json'},
+      headers: {
+        'Content-Type': 'application/json',
+        if (token != null) 'Authorization': 'Bearer $token',
+      },
       body: jsonEncode(body),
     );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> _patch(
+    String path,
+    String token,
+    Map<String, dynamic> body,
+  ) async {
+    final response = await http.patch(
+      _uri(path),
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode(body),
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> _get(String path, String token) async {
+    final response = await http.get(
+      _uri(path),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    return _decode(response);
+  }
+
+  Future<Map<String, dynamic>> _delete(
+    String path,
+    String token,
+  ) async {
+    final response = await http.delete(
+      _uri(path),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+    if (response.statusCode == 204) return <String, dynamic>{};
     return _decode(response);
   }
 

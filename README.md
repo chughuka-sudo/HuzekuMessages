@@ -24,7 +24,7 @@ HuzekuMessages/
 ├── native/android/      # Reserved for Android Overlay/MediaProjection bridges
 ├── native/windows/      # Reserved for Windows screen-capture integration
 ├── .github/workflows/   # CI and release builds
-├── docker-compose.yml   # Local PostgreSQL
+├── docker-compose.yml   # Local MySQL 8.0
 └── docs/                # Architecture and platform notes
 ```
 
@@ -32,7 +32,7 @@ HuzekuMessages/
 
 - **Flutter**: shared UI and business logic for Android and Windows.
 - **Node.js + Fastify**: REST API, WebSocket transport and signaling.
-- **PostgreSQL**: accounts, rooms, memberships and message history.
+- **MySQL 8.0**: accounts, rooms, memberships and message history.
 - **Object storage**: production photo storage; local disk is the development adapter.
 - **WebRTC**: later implementation for screen sharing.
 - **Argon2id**: password hashing.
@@ -44,12 +44,12 @@ Requirements:
 - Node.js 20 or newer
 - Docker with Docker Compose
 - Flutter stable for client builds
-- PostgreSQL, when running without Docker
+- MySQL 8.0, when running without Docker
 
-Start PostgreSQL:
+Start MySQL:
 
 ```bash
-docker compose up -d postgres
+docker compose up -d mysql
 ```
 
 Запуск клиента после установки Flutter:
@@ -79,7 +79,7 @@ npm run dev
 ```
 
 Сервер запускается на `http://localhost:8080`, readiness endpoint `/health` также проверяет
-доступность PostgreSQL.
+доступность MySQL.
 
 Для Android-эмулятора используй `http://10.0.2.2:8080`. Это только локальная разработка.
 Production backend ещё не создан: не используй localhost в release APK.
@@ -168,7 +168,7 @@ GitHub Secrets. Installer пока не подписывается сертиф�
 
 ## Следующие этапы
 
-1. Развёртывание production API и PostgreSQL по [инструкции](docs/deployment.md).
+1. Развёртывание production API и MySQL 8.0 по [инструкции](docs/deployment.md).
 2. Профили, комнаты, участники и чат в клиенте.
 3. Фотографии и восстановление realtime-соединения.
 4. Android Overlay и MediaProjection.

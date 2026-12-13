@@ -23,16 +23,17 @@ jobs:
   test:
     runs-on: ubuntu-latest
     services:
-      postgres:
-        image: postgres:16-alpine
+      mysql:
+        image: mysql:8.0
         env:
-          POSTGRES_DB: huzeku
-          POSTGRES_USER: huzeku
-          POSTGRES_PASSWORD: huzeku
+          MYSQL_DATABASE: huzeku
+          MYSQL_USER: huzeku
+          MYSQL_PASSWORD: huzeku
+          MYSQL_ROOT_PASSWORD: huzeku-root
         ports:
-          - 5432:5432
+          - 3306:3306
         options: >-
-          --health-cmd="pg_isready -U huzeku -d huzeku"
+          --health-cmd="mysqladmin ping -h localhost -uhuzeku -phuzeku"
           --health-interval=10s
           --health-timeout=5s
           --health-retries=5
@@ -49,9 +50,17 @@ jobs:
       - run: npm run migrate
         working-directory: server
         env:
-          DATABASE_URL: postgresql://huzeku:huzeku@localhost:5432/huzeku
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_USER: huzeku
+          DB_PASSWORD: huzeku
+          DB_NAME: huzeku
       - run: npm test
         working-directory: server
         env:
-          DATABASE_URL: postgresql://huzeku:huzeku@localhost:5432/huzeku
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_USER: huzeku
+          DB_PASSWORD: huzeku
+          DB_NAME: huzeku
           JWT_SECRET: ci-only-secret-with-at-least-32-characters
