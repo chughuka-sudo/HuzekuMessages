@@ -5,7 +5,7 @@
 
 ## Скачать
 
-- **Android APK:** [Скачать HuzekuMessages.apk из Actions](https://github.com/chughuka-sudo/HuzekuMessages/actions/runs/49112554908/artifacts/16674894624)
+- **Android APK:** [Скачать новую HuzekuMessages.apk из Actions](https://github.com/chughuka-sudo/HuzekuMessages/actions/runs/49116170367/artifacts/16676344434)
   - Откройте артефакт и скачайте архив сборки GitHub Actions.
   - Внутри архива находится устанавливаемый файл `HuzekuMessages.apk`.
 - **Windows:** [Скачать Portable и Installer из Actions](https://github.com/chughuka-sudo/HuzekuMessages/actions/runs/49112553382)
