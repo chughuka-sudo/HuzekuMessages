@@ -25,6 +25,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Install unzip utility required by Flutter setup
+        run: choco install unzip --no-progress -y
+
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
