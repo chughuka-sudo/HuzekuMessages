@@ -1,0 +1,46 @@
+name: Server CI
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: huzeku
+          POSTGRES_USER: huzeku
+          POSTGRES_PASSWORD: huzeku
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U huzeku -d huzeku"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      - run: npm ci
+        working-directory: server
+      - run: npm run migrate
+        working-directory: server
+        env:
+          DATABASE_URL: postgresql://huzeku:huzeku@localhost:5432/huzeku
+      - run: npm test
+        working-directory: server
+        env:
+          DATABASE_URL: postgresql://huzeku:huzeku@localhost:5432/huzeku
+          JWT_SECRET: ci-only-secret-with-at-least-32-characters
