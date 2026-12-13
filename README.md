@@ -81,9 +81,50 @@ Workflows `Android APK` и `Windows EXE` запускаются при изме�
 через Actions → workflow → Run workflow. Они генерируют платформенный проект Flutter,
 собирают Release и публикуют скачиваемые Actions artifacts на 30 дней:
 
-- Android: `HuzekuMessage-Android-APK` (`app-release.apk`).
-- Windows: `HuzekuMessage-Windows` (`HuzekuMessage-Portable.zip` и
-  `HuzekuMessage-Setup.exe`).
+### Готовые файлы
+
+| Платформа | Содержимое | Размер архива | Проверка сборки |
+|---|---|---:|---|
+| Android | Release APK внутри артефакта | 23,2 МБ | [Скачать артефакт](https://api.github.com/repos/chughuka-sudo/HuzekuMessages/actions/artifacts/16672969664/zip) |
+| Windows | Portable ZIP и Installer EXE внутри артефакта | 21,6 МБ | [Скачать артефакт](https://api.github.com/repos/chughuka-sudo/HuzekuMessages/actions/artifacts/16673872545/zip) |
+
+- Android запуск: [GitHub Actions run #49107779043](https://github.com/chughuka-sudo/HuzekuMessages/actions/runs/49107779043)
+- Windows запуск: [GitHub Actions run #49108060347](https://github.com/chughuka-sudo/HuzekuMessages/actions/runs/49108060347)
+- Android артефакт: [HuzekuMessage-Android-APK](https://github.com/chughuka-sudo/HuzekuMessages/actions/runs/49107779043/artifacts/16672969664)
+- Windows артефакт: [HuzekuMessage-Windows](https://github.com/chughuka-sudo/HuzekuMessages/actions/runs/49108060347/artifacts/16673872545)
+- SHA-256 Android артефакта: `7e361a00d5a840f39b9db49d3b1f9c0ec25b244d34d6a915c958573cfb799866`
+- SHA-256 Windows артефакта: `a1ef389549e5920b45fd2147c0f9ddeb059c3777d34888d928cbcf2b016b5efb`
+
+Оба запуска завершились с результатом `success`. Артефакты доступны до 12 января 2027 года.
+
+### Установка Android
+
+1. Скачайте артефакт `HuzekuMessage-Android-APK`.
+2. Распакуйте ZIP и найдите `app-release.apk`.
+3. Передайте APK на Android-устройство.
+4. Разрешите установку приложения из выбранного файлового менеджера, если Android запросит подтверждение.
+
+APK содержит Release-сборку Flutter. Для стабильного обновления приложения в будущем нужен постоянный release keystore.
+
+### Установка Windows
+
+1. Скачайте артефакт `HuzekuMessage-Windows`.
+2. Распакуйте ZIP.
+3. Для Portable-запуска откройте папку и запустите `huzeku_message.exe`.
+4. Для установки откройте `HuzekuMessage-Setup.exe` и следуйте шагам установщика.
+
+Portable ZIP содержит исполняемый файл вместе с необходимыми DLL и ресурсами Flutter.
+Он не требует отдельной установки. Windows Installer создаёт ярлыки и записывает приложение
+в список установленных программ.
+
+### Сборка и тестирование
+
+- Android: Flutter project generation, `flutter pub get`, `flutter analyze --no-fatal-infos`,
+  `flutter test`, `flutter build apk --release`.
+- Windows: Flutter project generation, `flutter pub get`, `flutter analyze --no-fatal-infos`,
+  `flutter test`, `flutter build windows --release`, упаковка Inno Setup.
+- Для Android настроены Ubuntu runner и Java 17.
+- Для Windows настроен Windows runner и установка Inno Setup.
 
 Portable ZIP содержит EXE вместе с нужными DLL и ресурсами Flutter: один EXE отдельно
 не является переносимой сборкой. APK можно устанавливать напрямую; публикация в магазине
