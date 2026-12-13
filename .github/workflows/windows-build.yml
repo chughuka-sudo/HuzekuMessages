@@ -1,0 +1,77 @@
+name: Windows EXE
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - "app/**"
+      - "packaging/windows/**"
+      - ".github/workflows/windows-build.yml"
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "Optional API URL embedded in the build (can also be entered in the app)"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      API_BASE_URL: ${{ github.event.inputs.api_base_url || vars.HUZEKU_API_BASE_URL || '' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Generate Windows project
+        working-directory: app
+        run: flutter create --platforms=windows --org com.huzeku --project-name huzeku_message .
+
+      - name: Resolve dependencies and verify Dart code
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter analyze --no-fatal-infos
+          flutter test
+
+      - name: Build Windows release
+        working-directory: app
+        run: flutter build windows --release --dart-define="API_BASE_URL=$env:API_BASE_URL"
+
+      - name: Package portable build and installer
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $releaseDir = Join-Path $env:GITHUB_WORKSPACE 'app\build\windows\x64\runner\Release'
+          $distDir = Join-Path $env:GITHUB_WORKSPACE 'dist\windows'
+          if (-not (Test-Path (Join-Path $releaseDir 'huzeku_message.exe'))) {
+            throw "Release executable was not produced at $releaseDir"
+          }
+          New-Item -ItemType Directory -Force -Path $distDir | Out-Null
+          Compress-Archive -Path (Join-Path $releaseDir '*') -DestinationPath (Join-Path $distDir 'HuzekuMessage-Portable.zip') -Force
+          choco install innosetup --no-progress -y
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            $iscc = Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'
+          }
+          if (-not (Test-Path $iscc)) {
+            throw 'Inno Setup compiler was not installed.'
+          }
+          & $iscc "/DAppSourceDir=$releaseDir" "/O$distDir" '/FHuzekuMessage-Setup' (Join-Path $env:GITHUB_WORKSPACE 'packaging\windows\HuzekuMessage.iss')
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup failed with exit code $LASTEXITCODE"
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: HuzekuMessage-Windows
+          path: dist/windows/*
+          if-no-files-found: error
+          retention-days: 30
