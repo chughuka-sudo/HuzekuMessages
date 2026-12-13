@@ -3,6 +3,18 @@
 Кроссплатформенный мессенджер для Android и Windows с чатом поверх других
 приложений, плавающим окном Android и будущей демонстрацией экрана.
 
+## Скачать
+
+- **Android APK:** [Скачать HuzekuMessages.apk из Actions](https://github.com/chughuka-sudo/HuzekuMessages/actions/runs/49112554908/artifacts/16674894624)
+  - Откройте артефакт и скачайте архив сборки GitHub Actions.
+  - Внутри архива находится устанавливаемый файл `HuzekuMessages.apk`.
+- **Windows:** [Скачать Portable и Installer из Actions](https://github.com/chughuka-sudo/HuzekuMessages/actions/runs/49112553382)
+
+Новая версия убирает поле ввода адреса сервера из интерфейса. Production APK использует
+адрес сервера только при наличии конфигурации сборки `API_BASE_URL`; выдуманный адрес
+не подставляется. Backend пока не развернут публично, поэтому новая сборка ещё не должна
+обещаться как production-сервис для реальной регистрации.
+
 ## Архитектура
 
 ```text
@@ -79,8 +91,8 @@ Workflows `Android APK` и `Windows EXE` запускаются при изме�
 через Actions → workflow → Run workflow. Они генерируют платформенный проект Flutter,
 собирают Release и публикуют Actions artifacts на 30 дней. Для сборки с production API
 задай Actions repository variable `HUZEKU_API_BASE_URL` после развёртывания backend.
-Без этой переменной приложение не использует выдуманный адрес: раздел Server settings
-останется раскрытым и позволит задать/проверить настоящий URL.
+Адрес передаётся в приложение через `--dart-define=API_BASE_URL` и пользователь не вводит
+его вручную на экране входа.
 
 При push version tag (`v*`) Android workflow собирает `HuzekuMessages.apk` и загружает его
 отдельным файлом в GitHub Release. Release требует заданный HTTPS API URL. Например:
@@ -114,9 +126,9 @@ GitHub Actions Artifacts скачиваются в ZIP-обёртке платф
 
 ### Установка Android
 
-1. Откройте страницу GitHub Releases.
-2. Скачайте отдельный asset `HuzekuMessages.apk` (не Actions artifact ZIP).
-3. Передайте APK на Android-устройство.
+1. Откройте ссылку артефакта в разделе [Скачать](#скачать).
+2. Скачайте ZIP-архив Actions и распакуйте его.
+3. Передайте на Android-устройство файл `HuzekuMessages.apk`.
 4. Разрешите установку приложения из выбранного файлового менеджера, если Android запросит подтверждение.
 
 APK содержит Release-сборку Flutter. Для стабильных обновлений и публикации в Google Play

@@ -16,9 +16,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final _serverUrl = TextEditingController(text: _defaultApiBaseUrl);
   bool _register = false;
   bool _busy = false;
-  bool _checkingServer = false;
   String? _error;
-  String? _serverStatus;
   String? _token;
   String? _authenticatedUsername;
 
@@ -44,13 +42,12 @@ class _AuthScreenState extends State<AuthScreen> {
     final prefs = await SharedPreferences.getInstance();
     final savedUrl = prefs.getString('server_url');
     final token = prefs.getString('session_token');
-    if (savedUrl != null && savedUrl.isNotEmpty) {
+    if (_defaultApiBaseUrl.isEmpty &&
+        savedUrl != null &&
+        savedUrl.isNotEmpty) {
       _serverUrl.text = savedUrl;
     }
     if (mounted) setState(() {});
-    if (_serverUrl.text.trim().isNotEmpty) {
-      await _checkServer(showError: false);
-    }
     if (token == null || token.isEmpty) {
       return;
     }
@@ -70,48 +67,6 @@ class _AuthScreenState extends State<AuthScreen> {
         setState(() => _error = 'Could not reconnect to the server.');
       }
     }
-  }
-
-  Future<void> _checkServer({bool showError = true}) async {
-    setState(() {
-      _checkingServer = true;
-      _serverStatus = null;
-      if (showError) _error = null;
-    });
-    final url = _serverUrl.text.trim();
-    try {
-      await ApiClient(baseUrl: url).checkHealth();
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setString('server_url', url);
-      if (mounted) setState(() => _serverStatus = 'Server is available.');
-    } on ApiException catch (error) {
-      if (mounted) {
-        setState(() {
-          _serverStatus = error.message;
-          if (showError) _error = error.message;
-        });
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _serverStatus = 'Could not reach this server.';
-          if (showError) _error = 'Could not reach this server.';
-        });
-      }
-    } finally {
-      if (mounted) setState(() => _checkingServer = false);
-    }
-  }
-
-  Future<void> _saveServerUrl() async {
-    final prefs = await SharedPreferences.getInstance();
-    final url = _serverUrl.text.trim();
-    if (url.isEmpty) {
-      await prefs.remove('server_url');
-    } else {
-      await prefs.setString('server_url', url);
-    }
-    if (mounted) setState(() => _serverStatus = 'Server address saved.');
   }
 
   Future<void> _submit() async {
@@ -167,9 +122,9 @@ class _AuthScreenState extends State<AuthScreen> {
           title: const Text('HuzekuMessage'),
           actions: [
             IconButton(
-              tooltip: 'Change server or sign out',
+              tooltip: 'Sign out',
               onPressed: _signOut,
-              icon: const Icon(Icons.settings),
+              icon: const Icon(Icons.logout),
             ),
           ],
         ),
@@ -210,57 +165,6 @@ class _AuthScreenState extends State<AuthScreen> {
                   style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 24),
-                ExpansionTile(
-                  key: const PageStorageKey('server-settings'),
-                  initiallyExpanded: _serverUrl.text.trim().isEmpty,
-                  tilePadding: EdgeInsets.zero,
-                  title: const Text('Server settings'),
-                  subtitle: Text(
-                    _serverStatus ??
-                        (_serverUrl.text.trim().isEmpty
-                            ? 'Server address is not configured'
-                            : _serverUrl.text.trim()),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  children: [
-                    TextField(
-                      controller: _serverUrl,
-                      keyboardType: TextInputType.url,
-                      decoration: const InputDecoration(
-                        labelText: 'Server URL',
-                        hintText: 'https://your-service.onrender.com',
-                        border: OutlineInputBorder(),
-                      ),
-                      onChanged: (_) => setState(() => _serverStatus = null),
-                    ),
-                    Wrap(
-                      alignment: WrapAlignment.end,
-                      children: [
-                        TextButton.icon(
-                          onPressed: _saveServerUrl,
-                          icon: const Icon(Icons.save_outlined),
-                          label: const Text('Save address'),
-                        ),
-                        TextButton.icon(
-                          onPressed:
-                              _checkingServer ? null : () => _checkServer(),
-                          icon: _checkingServer
-                              ? const SizedBox(
-                                  width: 16,
-                                  height: 16,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                  ),
-                                )
-                              : const Icon(Icons.wifi_tethering),
-                          label: const Text('Check connection'),
-                        ),
-                      ],
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
                 TextField(
                   controller: _username,
                   autofillHints: const [AutofillHints.username],
