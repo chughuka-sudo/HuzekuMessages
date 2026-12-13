@@ -63,6 +63,27 @@ class ApiClient {
     return _decode(response);
   }
 
+  Future<void> checkHealth() async {
+    final response = await http.get(_uri('/health'));
+    if (response.statusCode != 200) {
+      throw ApiException(
+        'Server health check failed (${response.statusCode}).',
+        response.statusCode,
+      );
+    }
+    final decoded = jsonDecode(response.body) as Map<String, dynamic>;
+    if (decoded['status'] != 'ok') {
+      throw const ApiException('Server is not ready.', 503);
+    }
+  }
+
+  Uri websocketUri(String path) {
+    final uri = _uri(path);
+    return uri.replace(
+      scheme: uri.scheme == 'https' ? 'wss' : 'ws',
+    );
+  }
+
   Future<Map<String, dynamic>> _post(
     String path,
     Map<String, dynamic> body,

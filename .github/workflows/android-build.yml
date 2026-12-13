@@ -3,9 +3,7 @@ name: Android APK
 on:
   push:
     branches: ["main"]
-    paths:
-      - "app/**"
-      - ".github/workflows/android-build.yml"
+    tags: ["v*"]
   workflow_dispatch:
     inputs:
       api_base_url:
@@ -45,13 +43,74 @@ jobs:
           flutter analyze --no-fatal-infos
           flutter test
 
+      - name: Require HTTPS server for GitHub Releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          API_BASE_URL: ${{ github.event.inputs.api_base_url || vars.HUZEKU_API_BASE_URL || '' }}
+        run: |
+          if [[ -z "$API_BASE_URL" ]]; then
+            echo "::error::Set the HUZEKU_API_BASE_URL repository variable to the deployed HTTPS API before creating a release."
+            exit 1
+          fi
+          if [[ "$API_BASE_URL" != https://* ]]; then
+            echo "::error::Release builds must use the real production HTTPS API URL."
+            exit 1
+          fi
+          health_response="$(curl --fail --silent --show-error --max-time 20 "${API_BASE_URL%/}/health")"
+          if ! grep -Eq '"status"[[:space:]]*:[[:space:]]*"ok"' <<< "$health_response"; then
+            echo "::error::The configured API URL did not return a ready /health response."
+            exit 1
+          fi
+
       - name: Build release APK
         working-directory: app
         run: flutter build apk --release --dart-define="API_BASE_URL=$API_BASE_URL"
 
+      - name: Verify and name standalone APK
+        run: |
+          set -euo pipefail
+          apk="app/build/app/outputs/flutter-apk/app-release.apk"
+          test -s "$apk"
+          unzip -tq "$apk"
+          build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
+          "$build_tools/apksigner" verify "$apk"
+          "$build_tools/aapt" dump badging "$apk" > /tmp/huzeku-apk-badging.txt
+          grep -q "^package:" /tmp/huzeku-apk-badging.txt
+          mkdir -p dist/android
+          cp "$apk" dist/android/HuzekuMessages.apk
+          test -s dist/android/HuzekuMessages.apk
+
       - uses: actions/upload-artifact@v4
         with:
           name: HuzekuMessage-Android-APK
-          path: app/build/app/outputs/flutter-apk/app-release.apk
+          path: dist/android/HuzekuMessages.apk
           if-no-files-found: error
           retention-days: 30
+
+  publish-release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: HuzekuMessage-Android-APK
+          path: dist/android
+
+      - name: Publish APK as a standalone GitHub Release asset
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="$GITHUB_REF_NAME"
+          apk="dist/android/HuzekuMessages.apk"
+          test -s "$apk"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "$apk" --clobber
+          else
+            gh release create "$tag" "$apk" --verify-tag \
+              --title "HuzekuMessages $tag" \
+              --notes "Android release APK connected to the configured production API."
+          fi

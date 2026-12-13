@@ -66,22 +66,34 @@ npm run migrate
 npm run dev
 ```
 
-Сервер запускается на `http://localhost:8080`, readiness endpoint: `/health`.
+Сервер запускается на `http://localhost:8080`, readiness endpoint `/health` также проверяет
+доступность PostgreSQL.
 
-При запуске Android-эмулятора вместо `localhost` используй `http://10.0.2.2:8080`.
-В релизном приложении можно ввести URL сервера на экране входа; для Android production
-используй HTTPS. В Actions можно задать переменную репозитория
-`HUZEKU_API_BASE_URL`, а также переопределить её через `workflow_dispatch`.
-Без настроенного URL клиент не подменяет сервер фиктивными данными и не сможет
-выполнить вход.
+Для Android-эмулятора используй `http://10.0.2.2:8080`. Это только локальная разработка.
+Production backend ещё не создан: не используй localhost в release APK.
+См. [инструкцию развёртывания backend](docs/deployment.md).
 
 ## Сборки в GitHub Actions
 
 Workflows `Android APK` и `Windows EXE` запускаются при изменениях в `main` и вручную
 через Actions → workflow → Run workflow. Они генерируют платформенный проект Flutter,
-собирают Release и публикуют скачиваемые Actions artifacts на 30 дней:
+собирают Release и публикуют Actions artifacts на 30 дней. Для сборки с production API
+задай Actions repository variable `HUZEKU_API_BASE_URL` после развёртывания backend.
+Без этой переменной приложение не использует выдуманный адрес: раздел Server settings
+останется раскрытым и позволит задать/проверить настоящий URL.
 
-### Готовые файлы
+При push version tag (`v*`) Android workflow собирает `HuzekuMessages.apk` и загружает его
+отдельным файлом в GitHub Release. Release требует заданный HTTPS API URL. Например:
+
+```bash
+git tag v0.1.1
+git push origin v0.1.1
+```
+
+GitHub Actions Artifacts скачиваются в ZIP-обёртке платформой GitHub. Для обычной установки
+открой GitHub Release и скачай непосредственно `HuzekuMessages.apk`, не artifact ZIP.
+
+### Ранее собранные тестовые артефакты
 
 | Платформа | Содержимое | Размер архива | Проверка сборки |
 |---|---|---:|---|
@@ -95,16 +107,20 @@ Workflows `Android APK` и `Windows EXE` запускаются при изме�
 - SHA-256 Android артефакта: `7e361a00d5a840f39b9db49d3b1f9c0ec25b244d34d6a915c958573cfb799866`
 - SHA-256 Windows артефакта: `a1ef389549e5920b45fd2147c0f9ddeb059c3777d34888d928cbcf2b016b5efb`
 
-Оба запуска завершились с результатом `success`. Артефакты доступны до 12 января 2027 года.
+Оба запуска завершились с результатом `success`. Это предыдущие тестовые артефакты;
+их срок хранения ограничен 30 днями, они не включают несуществующий production endpoint.
+Новый release-файл будет опубликован после создания backend, задания
+`HUZEKU_API_BASE_URL` и push-тега версии.
 
 ### Установка Android
 
-1. Скачайте артефакт `HuzekuMessage-Android-APK`.
-2. Распакуйте ZIP и найдите `app-release.apk`.
+1. Откройте страницу GitHub Releases.
+2. Скачайте отдельный asset `HuzekuMessages.apk` (не Actions artifact ZIP).
 3. Передайте APK на Android-устройство.
 4. Разрешите установку приложения из выбранного файлового менеджера, если Android запросит подтверждение.
 
-APK содержит Release-сборку Flutter. Для стабильного обновления приложения в будущем нужен постоянный release keystore.
+APK содержит Release-сборку Flutter. Для стабильных обновлений и публикации в Google Play
+нужен постоянный release keystore.
 
 ### Установка Windows
 
@@ -131,14 +147,16 @@ Portable ZIP содержит EXE вместе с нужными DLL и ресу
 и стабильные обновления требуют постоянного release keystore, настроенного через
 GitHub Secrets. Installer пока не подписывается сертификатом издателя.
 
-Работают регистрация/вход через настоящий HTTP API и сохранение сессии. Сервер должен быть
-развёрнут и доступен клиенту. Комнаты, список чатов, обмен сообщениями в UI, фотографии,
-Android Overlay/MediaProjection и Windows/WebRTC screen sharing ещё не реализованы;
-они не имитируются в приложении.
+Работают регистрация/вход через настоящий HTTP API и сохранение сессии. Render deployment
+описан, но требует действий владельца аккаунта и пока не создан; без доступного backend
+регистрация недоступна. Бэкенд предоставляет API комнат и сообщений с интеграционными
+тестами, но создание/подключение комнат и обмен сообщениями ещё не встроены в Flutter UI.
+Фотографии, Android Overlay/MediaProjection и Windows/WebRTC screen sharing не реализованы
+и не имитируются.
 
 ## Следующие этапы
 
-1. Развёртывание production API и хранилища файлов.
+1. Развёртывание production API и PostgreSQL по [инструкции](docs/deployment.md).
 2. Профили, комнаты, участники и чат в клиенте.
 3. Фотографии и восстановление realtime-соединения.
 4. Android Overlay и MediaProjection.

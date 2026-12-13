@@ -16,7 +16,9 @@ class _AuthScreenState extends State<AuthScreen> {
   final _serverUrl = TextEditingController(text: _defaultApiBaseUrl);
   bool _register = false;
   bool _busy = false;
+  bool _checkingServer = false;
   String? _error;
+  String? _serverStatus;
   String? _token;
   String? _authenticatedUsername;
 
@@ -45,8 +47,11 @@ class _AuthScreenState extends State<AuthScreen> {
     if (savedUrl != null && savedUrl.isNotEmpty) {
       _serverUrl.text = savedUrl;
     }
+    if (mounted) setState(() {});
+    if (_serverUrl.text.trim().isNotEmpty) {
+      await _checkServer(showError: false);
+    }
     if (token == null || token.isEmpty) {
-      if (mounted) setState(() {});
       return;
     }
     try {
@@ -65,6 +70,48 @@ class _AuthScreenState extends State<AuthScreen> {
         setState(() => _error = 'Could not reconnect to the server.');
       }
     }
+  }
+
+  Future<void> _checkServer({bool showError = true}) async {
+    setState(() {
+      _checkingServer = true;
+      _serverStatus = null;
+      if (showError) _error = null;
+    });
+    final url = _serverUrl.text.trim();
+    try {
+      await ApiClient(baseUrl: url).checkHealth();
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('server_url', url);
+      if (mounted) setState(() => _serverStatus = 'Server is available.');
+    } on ApiException catch (error) {
+      if (mounted) {
+        setState(() {
+          _serverStatus = error.message;
+          if (showError) _error = error.message;
+        });
+      }
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _serverStatus = 'Could not reach this server.';
+          if (showError) _error = 'Could not reach this server.';
+        });
+      }
+    } finally {
+      if (mounted) setState(() => _checkingServer = false);
+    }
+  }
+
+  Future<void> _saveServerUrl() async {
+    final prefs = await SharedPreferences.getInstance();
+    final url = _serverUrl.text.trim();
+    if (url.isEmpty) {
+      await prefs.remove('server_url');
+    } else {
+      await prefs.setString('server_url', url);
+    }
+    if (mounted) setState(() => _serverStatus = 'Server address saved.');
   }
 
   Future<void> _submit() async {
@@ -119,7 +166,11 @@ class _AuthScreenState extends State<AuthScreen> {
         appBar: AppBar(
           title: const Text('HuzekuMessage'),
           actions: [
-            TextButton(onPressed: _signOut, child: const Text('Sign out')),
+            IconButton(
+              tooltip: 'Change server or sign out',
+              onPressed: _signOut,
+              icon: const Icon(Icons.settings),
+            ),
           ],
         ),
         body: Center(
@@ -147,26 +198,67 @@ class _AuthScreenState extends State<AuthScreen> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 420),
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const SizedBox(height: 32),
                 const Text(
                   'HuzekuMessage',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700),
                 ),
-                const SizedBox(height: 32),
-                TextField(
-                  controller: _serverUrl,
-                  keyboardType: TextInputType.url,
-                  decoration: const InputDecoration(
-                    labelText: 'Server URL',
-                    hintText: 'https://your-server.example',
-                    border: OutlineInputBorder(),
+                const SizedBox(height: 24),
+                ExpansionTile(
+                  key: const PageStorageKey('server-settings'),
+                  initiallyExpanded: _serverUrl.text.trim().isEmpty,
+                  tilePadding: EdgeInsets.zero,
+                  title: const Text('Server settings'),
+                  subtitle: Text(
+                    _serverStatus ??
+                        (_serverUrl.text.trim().isEmpty
+                            ? 'Server address is not configured'
+                            : _serverUrl.text.trim()),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
+                  children: [
+                    TextField(
+                      controller: _serverUrl,
+                      keyboardType: TextInputType.url,
+                      decoration: const InputDecoration(
+                        labelText: 'Server URL',
+                        hintText: 'https://your-service.onrender.com',
+                        border: OutlineInputBorder(),
+                      ),
+                      onChanged: (_) => setState(() => _serverStatus = null),
+                    ),
+                    Wrap(
+                      alignment: WrapAlignment.end,
+                      children: [
+                        TextButton.icon(
+                          onPressed: _saveServerUrl,
+                          icon: const Icon(Icons.save_outlined),
+                          label: const Text('Save address'),
+                        ),
+                        TextButton.icon(
+                          onPressed:
+                              _checkingServer ? null : () => _checkServer(),
+                          icon: _checkingServer
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.wifi_tethering),
+                          label: const Text('Check connection'),
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
                 const SizedBox(height: 12),
                 TextField(

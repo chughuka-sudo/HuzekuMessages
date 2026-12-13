@@ -3,10 +3,6 @@ name: Windows EXE
 on:
   push:
     branches: ["main"]
-    paths:
-      - "app/**"
-      - "packaging/windows/**"
-      - ".github/workflows/windows-build.yml"
   workflow_dispatch:
     inputs:
       api_base_url:

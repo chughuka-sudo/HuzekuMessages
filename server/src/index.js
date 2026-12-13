@@ -16,8 +16,12 @@ if (!jwtSecret || jwtSecret === "replace-with-a-long-random-secret") {
 }
 
 const app = Fastify({ logger: true });
+const allowedOrigins = process.env.CORS_ORIGIN
+  ?.split(",")
+  .map((origin) => origin.trim())
+  .filter(Boolean);
 await app.register(cors, {
-  origin: process.env.CORS_ORIGIN ?? true,
+  origin: allowedOrigins?.length ? allowedOrigins : false,
 });
 await app.register(rateLimit, {
   global: true,
@@ -50,7 +54,15 @@ async function authenticate(request, reply) {
   }
 }
 
-app.get("/health", async () => ({ status: "ok" }));
+app.get("/health", async (request, reply) => {
+  try {
+    await pool.query("SELECT 1");
+    return { status: "ok" };
+  } catch (error) {
+    request.log.error({ err: error }, "Database readiness check failed");
+    return reply.code(503).send({ status: "unavailable" });
+  }
+});
 
 app.post("/auth/register", {
   config: {
@@ -364,3 +376,15 @@ app.get("/ws/rooms/:roomId", { websocket: true }, async (socket, request) => {
 });
 
 await app.listen({ host: "0.0.0.0", port });
+
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.once(signal, async () => {
+    try {
+      await app.close();
+      await pool.end();
+    } catch (error) {
+      app.log.error({ err: error }, "Error while shutting down");
+      process.exitCode = 1;
+    }
+  });
+}
